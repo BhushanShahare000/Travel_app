@@ -47,7 +47,7 @@ export default async function HomePage() {
   let reasons = [];
 
   try {
-    const base = "http://localhost:3000";
+    const base = "https://travel-app-snowy-tau.vercel.app/";
     console.log("=== Starting API fetch ===");
     console.log("Base URL:", base);
     console.log("Environment:", process.env.NODE_ENV);
