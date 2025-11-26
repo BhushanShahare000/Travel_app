@@ -1,64 +1,124 @@
-import Image from "next/image";
+import HeroSection from "../components/HeroSection";
 
-export default function Home() {
+import DestinationCard from "../components/DestinationCard";
+import ReasonCard from "../components/ReasonCard";
+import SectionHeader from "../components/SectionHeader";
+import IconsRow from "../components/IconRow";
+
+async function fetchJSON(url: string) {
+  try {
+    console.log(`Fetching: ${url}`);
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      console.error(
+        `Failed to fetch ${url}: ${response.status} ${response.statusText}`
+      );
+      const text = await response.text();
+      console.error("Response body:", text.substring(0, 500));
+      return [];
+    }
+
+    const contentType = response.headers.get("content-type");
+    if (!contentType || !contentType.includes("application/json")) {
+      console.error(`Expected JSON but got ${contentType} from ${url}`);
+      const text = await response.text();
+      console.error("Response body:", text.substring(0, 500));
+      return [];
+    }
+
+    const data = await response.json();
+    console.log(`Successfully fetched ${url}:`, data.length, "items");
+    return data;
+  } catch (error) {
+    console.error(`Error fetching ${url}:`, error);
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  let deals = [];
+  let destinations = [];
+  let reasons = [];
+
+  try {
+    const base = "http://localhost:3000";
+    console.log("=== Starting API fetch ===");
+    console.log("Base URL:", base);
+    console.log("Environment:", process.env.NODE_ENV);
+
+    [deals, destinations, reasons] = await Promise.all([
+      fetchJSON(`${base}/api/deals`),
+      fetchJSON(`${base}/api/destinations`),
+      fetchJSON(`${base}/api/reasons`),
+    ]);
+
+    console.log("=== Fetch complete ===");
+    console.log("Deals:", deals.length);
+    console.log("Destinations:", destinations.length);
+    console.log("Reasons:", reasons.length);
+  } catch (error) {
+    console.error("=== FATAL ERROR in HomePage ===");
+    console.error(error);
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div>
+      <HeroSection
+        title="Our biggest sale of the year"
+        subtitle="Black Friday travel deals"
+        deals={deals}
+      />
+      <main className="flex flex-col gap-20 p-6 md:p-12 bg-purple-50">
+        <section className="bg-neutral-50 py-16 rounded-2xl text-center">
+          <SectionHeader
+            label=""
+            title="Small group adventures that bring the world closer"
+          />
+          <IconsRow />
+        </section>
+
+        <section>
+          <SectionHeader
+            label="Popular Destinations"
+            title="Bucket list meets bold discoveries"
+          />
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {destinations.length > 0 ? (
+              destinations.map((dest: any) => (
+                <DestinationCard key={dest.name} {...dest} />
+              ))
+            ) : (
+              <p className="col-span-4 text-center text-gray-500">
+                No destinations available
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Reasons */}
+        <section>
+          <SectionHeader
+            label="Why travel with G Adventures"
+            title="Six reasons you'll love us"
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {reasons.length > 0 ? (
+              reasons.map((reason: any, i: number) => (
+                <ReasonCard key={i} {...reason} />
+              ))
+            ) : (
+              <p className="col-span-3 text-center text-gray-500">
+                No reasons available
+              </p>
+            )}
+          </div>
+        </section>
       </main>
     </div>
   );
